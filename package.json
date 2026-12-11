@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.19.0",
+  "packageManager": "pnpm@12.27.0",
   "scripts": {
     "dev": "vite",
     "build": "vite build && tsx scripts/build-blog.ts",
@@ -33,7 +33,7 @@
     "eslint": "^10.10.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "postcss": "^8.5.5",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "tailwindcss": "^4.1.10",
     "tsx": "4.23.15",
     "typescript": "^5.8.3",
