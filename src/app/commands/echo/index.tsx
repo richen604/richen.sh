@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { type CommandParams } from "..";
 
 const Echo: React.FC<CommandParams> = ({ all }) => {

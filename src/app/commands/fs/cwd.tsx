@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { formatCwd } from '../../utils/identity';
 import { type CommandParams } from '..';
 

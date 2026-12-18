@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { type CommandParams } from '..';
 import { cat } from '../../utils/filesystem';
 
