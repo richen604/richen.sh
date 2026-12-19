@@ -23,6 +23,7 @@
             packages = [
               pkgs.nodejs_26
               pkgs.pnpm
+              pkgs.ffmpeg
             ];
             shellHook = ''
               export PATH="$PWD/scripts:$PATH"

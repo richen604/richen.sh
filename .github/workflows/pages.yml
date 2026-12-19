@@ -44,6 +44,12 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Test art video
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pnpm test:art-video
+
       - name: Build
         run: pnpm build
 

@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "art": "tsx scripts/generate-art.ts"
+    "art": "tsx scripts/generate-art.ts",
+    "art:video": "tsx scripts/generate-art-video.ts",
+    "test:art-video": "tsx --test src/blog/art/video.test.ts"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.1.10",

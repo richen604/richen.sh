@@ -81,6 +81,34 @@ and provenance metadata; source images can be kept elsewhere for later editing.
 Keep visible credits and applicable licenses with each post; required upstream
 and font notices remain in `docs/licenses/` and `docs/fonts/` and ship with the build.
 
+## ASCII video
+
+`pnpm art:video` renders the existing picture converter's dot glyphs and colours
+offline into an ordinary silent H.264 MP4. FFmpeg (including ffprobe) is provided
+by the Nix development shell; otherwise install it separately. `FFMPEG` and
+`FFPROBE` can override the executable paths.
+
+```sh
+pnpm art:video source.mp4 .local-review/scene.mp4 --fps 60 --duration 5
+pnpm art:video source.mp4 .local-review/scene.mp4 --start 2 --duration 4 --preset preset.json
+pnpm art:video --help
+pnpm test:art-video
+```
+
+The default 300×150 grid becomes 1800×900 pixels, using the ArtGrid font's exact
+dot outlines and baseline. Colour clustering, palette and shadow recovery are locked
+to the midpoint frame so unchanged pixels cannot flicker as the scene changes.
+Dot thresholds can still respond to source noise and motion. Output frame rate does
+not create additional source motion: lower-rate footage repeats frames, without
+optical-flow interpolation. Clips are limited to 60 seconds and have no audio.
+
+Each conversion writes a same-stem `.jpg` poster and `.json` provenance manifest.
+The clip ends at the last decoded video frame even when audio runs longer.
+Existing files are replaced as a set, with rollback on a failed rename. Output
+paths cannot be symlinks, directories, or aliases of the source or preset.
+Conversion is manual, never part of site builds. Keep private previews and
+drafts in `.local-review/`, outside `public/` and `content/blog/`.
+
 ## Terminal and deployment
 
 HTML entries live in `routes/`: `index.html`, `projects/index.html` and

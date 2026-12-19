@@ -8,7 +8,7 @@ import { threshold } from "./dither.ts";
 import { validateArtifact, validatePreset, type ArtArtifact } from "../artifact.ts";
 import { extractPalette, fromHex, toHex, toLab, nearest, adjust, compensate, shadowDensity, shadowForeground, type Color } from "./color.ts";
 
-export const CONVERTER = "terminal-halftone-v1/ascii-771ff384/sharp-0.35.5";
+export const CONVERTER = `terminal-halftone-v1/ascii-771ff384/sharp-${sharp.versions.sharp}`;
 // Adapted from ascii.rest ocean-sunset, revision 771ff384fa0f9c8f517d400de8456d1ae1272ee9.
 // Copyright (c) 2026 bas3line. MIT notice: docs/licenses/ascii-rest-MIT.txt.
 const BAYER = Array.from({ length: 16 }, (_, i) => threshold("bayer4", i % 4, Math.floor(i / 4)));
@@ -18,9 +18,16 @@ const smooth = (a: number, b: number, v: number) => {
   return k * k * (3 - 2 * k);
 };
 
-export async function convert(source: Buffer, settings: unknown): Promise<ArtArtifact> {
+/** Seed on one reference frame, then reuse to keep unchanged pixels stable in video. */
+export type PaletteLock = {
+  current?: { preset: string; baseline: string[]; resolved: string[]; recoveredIndices: number[] };
+};
+
+export async function convert(source: Buffer, settings: unknown, paletteLock?: PaletteLock): Promise<ArtArtifact> {
   validatePreset(settings);
   const preset = settings;
+  const locked = paletteLock?.current;
+  if (locked && locked.preset !== JSON.stringify(preset)) throw new Error("Palette lock must use the same preset for every frame");
   const ditherStrength = preset.ditherStrength ?? 1;
   const data = await sharp(source, { limitInputPixels: 40_000_000 })
     .rotate().resize(preset.width, preset.height, {
@@ -35,11 +42,11 @@ export async function convert(source: Buffer, settings: unknown): Promise<ArtArt
     const lifted = toLab(adjust(toLab(rgb), undefined, auto?.shadowLift));
     return adjust(lifted[0] > corrected[0] ? lifted : corrected, auto?.adjustments);
   };
-  const baseline = Array.isArray(preset.palette) ? preset.palette : extractPalette(data, auto?.adjustments, auto?.shadowLift);
+  const baseline = locked?.baseline ?? (Array.isArray(preset.palette) ? preset.palette : extractPalette(data, auto?.adjustments, auto?.shadowLift));
   const baselineLabs = baseline.map((color) => toLab(fromHex(color)));
   const protectedColors = new Set<string>();
   const foregrounds = new Map<string, string>();
-  if (recovery) {
+  if (recovery && !locked) {
     // Reserve every existing colour used by a highlight. Otherwise brightened
     // shadow centroids can steal its nearest match in the finite 32-colour palette.
     for (let i = 0; i < data.length / 3; i++) {
@@ -51,7 +58,7 @@ export async function convert(source: Buffer, settings: unknown): Promise<ArtArt
       protectedColors.add(baseline[nearest(toLab(target), baselineLabs)]);
     }
   }
-  const resolved = !recovery ? baseline : extractPalette(data, auto?.adjustments, auto?.shadowLift,
+  const resolved = locked?.resolved ?? (!recovery ? baseline : extractPalette(data, auto?.adjustments, auto?.shadowLift,
     (lab) => {
       const original = toHex(adjust(lab, auto?.adjustments, auto?.shadowLift));
       const saved = foregrounds.get(original);
@@ -66,10 +73,11 @@ export async function convert(source: Buffer, settings: unknown): Promise<ArtArt
       const foreground = toHex(recover(rgb, coverage));
       foregrounds.set(original, foreground);
       return fromHex(foreground);
-    });
+    }));
   const palette = resolved.map(fromHex);
   const labs = palette.map(toLab);
-  const recoveredIndices = baseline.map((color) => resolved.indexOf(foregrounds.get(color) ?? color));
+  const recoveredIndices = locked?.recoveredIndices ?? baseline.map((color) => resolved.indexOf(foregrounds.get(color) ?? color));
+  if (paletteLock && !locked) paletteLock.current = { preset: JSON.stringify(preset), baseline, resolved, recoveredIndices };
   const rows: string[] = [];
   const colors: number[] = [];
   for (let y = 0; y < preset.height; y++) {
